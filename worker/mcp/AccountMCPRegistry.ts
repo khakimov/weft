@@ -15,6 +15,7 @@ import { DocsMCPServer } from '../google/DocsMCP';
 import { SheetsMCPServer } from '../google/SheetsMCP';
 import { SandboxMCPServer } from '../sandbox/SandboxMCP';
 import { GitHubMCPServer } from '../github/GitHubMCP';
+import { TelegramMCPServer } from '../telegram/TelegramMCP';
 import { refreshAccessToken } from '../google/oauth';
 import { CREDENTIAL_TYPES } from '../constants';
 import type { Sandbox } from '@cloudflare/sandbox';
@@ -313,6 +314,28 @@ GitHub__list_issues({ owner: "...", repo: "...", state: "open" })
 GitHub__get_pull_request({ owner: "...", repo: "...", pull_number: 123 })
 \`\`\``;
 
+const TELEGRAM_GUIDANCE = `## Telegram Workflow
+Use Telegram tools to send messages, photos, and documents via a Telegram bot.
+Always request approval before sending messages.
+
+**Sending a message:**
+\`\`\`
+request_approval({
+  tool: "Telegram__send_message",
+  action: "Send Telegram Message",
+  data: {
+    chat_id: "123456789",  // or "@channel_username"
+    text: "Hello from Weft!"
+  }
+})
+\`\`\`
+After approval, call: \`Telegram__send_message({ chat_id: "...", text: "..." })\`
+
+**Getting bot info:**
+\`\`\`
+Telegram__get_me({})
+\`\`\``;
+
 // ============================================================================
 // Registry
 // ============================================================================
@@ -427,6 +450,23 @@ export const ACCOUNT_REGISTRY: AccountDefinition[] = [
           },
         ],
         workflowGuidance: GITHUB_GUIDANCE,
+      },
+    ],
+  },
+  {
+    id: 'telegram',
+    name: 'Telegram',
+    credentialType: CREDENTIAL_TYPES.TELEGRAM_BOT_TOKEN,
+    authType: 'api_key',
+    icon: 'telegram',
+    mcps: [
+      {
+        id: 'telegram',
+        name: 'Telegram',
+        serverName: 'Telegram',
+        description: 'Send messages and files via Telegram bot',
+        factory: (creds) => new TelegramMCPServer(creds.apiKey || ''),
+        workflowGuidance: TELEGRAM_GUIDANCE,
       },
     ],
   },
