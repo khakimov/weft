@@ -125,6 +125,38 @@ export function BoardSettings({ isOpen, onClose }: BoardSettingsProps) {
     }
   };
 
+  const handleSaveApiKey = async (
+    accountId: string,
+    credentialType: string,
+    value: string
+  ): Promise<boolean> => {
+    if (!activeBoard) return false;
+
+    setError(null);
+
+    // Delete any existing credential of this type first (replace behavior)
+    const existingCred = credentials.find((c) => c.type === credentialType);
+    if (existingCred) {
+      await api.deleteCredential(activeBoard.id, existingCred.id);
+    }
+
+    const result = await api.createCredential(activeBoard.id, {
+      type: credentialType as 'github_oauth' | 'google_oauth' | 'anthropic_api_key' | 'telegram_bot_token',
+      name: `${accountId.charAt(0).toUpperCase() + accountId.slice(1)} Token`,
+      value,
+    });
+
+    if (result.success && result.data) {
+      setCredentials((prev) =>
+        prev.filter((c) => c.type !== credentialType).concat(result.data!)
+      );
+      return true;
+    } else {
+      setError(result.error?.message || 'Failed to save token');
+      return false;
+    }
+  };
+
   const handleConnect = async (provider: 'github' | 'google') => {
     if (!activeBoard) return;
 
@@ -257,6 +289,7 @@ export function BoardSettings({ isOpen, onClose }: BoardSettingsProps) {
             credentials={credentials}
             onConnect={(accountId) => handleConnect(accountId as 'github' | 'google')}
             onDisconnect={handleDeleteCredential}
+            onSaveApiKey={handleSaveApiKey}
             connecting={connecting}
           />
         </section>

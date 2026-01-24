@@ -85,6 +85,43 @@
   background: rgba(239, 68, 68, 0.1);
 }
 
+.account-replace-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  margin-right: var(--space-2);
+}
+
+.account-replace-btn:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-border-default);
+  background: var(--color-bg-tertiary);
+}
+
+.account-card-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  max-width: 300px;
+}
+
+.account-card-form .input {
+  width: 100%;
+}
+
+.account-card-form-actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
 .accounts-hint {
   margin: 0;
   padding: var(--space-2);

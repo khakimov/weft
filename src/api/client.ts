@@ -195,7 +195,7 @@ export async function getCredentials(
 export async function createCredential(
   boardId: string,
   data: {
-    type: 'github_oauth' | 'google_oauth' | 'anthropic_api_key';
+    type: 'github_oauth' | 'google_oauth' | 'anthropic_api_key' | 'telegram_bot_token';
     name: string;
     value: string;
     metadata?: Record<string, unknown>;

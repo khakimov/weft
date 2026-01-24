@@ -1,16 +1,31 @@
-import { Button } from '../common';
+import { useState } from 'react';
+import { Button, Input } from '../common';
 import type { BoardCredential } from '../../types';
+import { CREDENTIAL_TYPES } from '../../constants';
 import './AccountsSection.css';
 
 /**
  * Account definitions for the UI
  * These match the accounts in worker/mcp/AccountMCPRegistry.ts
  */
-const ACCOUNTS = [
+type AuthType = 'oauth' | 'api_key';
+
+interface AccountDefinition {
+  id: string;
+  name: string;
+  credentialType: string;
+  authType: AuthType;
+  description: string;
+  placeholder?: string;
+  icon: React.ReactNode;
+}
+
+const ACCOUNTS: AccountDefinition[] = [
   {
     id: 'google',
     name: 'Google',
-    credentialType: 'google_oauth',
+    credentialType: CREDENTIAL_TYPES.GOOGLE_OAUTH,
+    authType: 'oauth',
     description: 'Gmail, Google Docs, and more',
     icon: (
       <svg viewBox="0 0 24 24">
@@ -21,20 +36,26 @@ const ACCOUNTS = [
       </svg>
     ),
   },
-  // Future accounts can be added here:
-  // {
-  //   id: 'microsoft',
-  //   name: 'Microsoft',
-  //   credentialType: 'microsoft_oauth',
-  //   description: 'Outlook, OneDrive, Teams',
-  //   icon: <MicrosoftIcon />,
-  // },
+  {
+    id: 'telegram',
+    name: 'Telegram',
+    credentialType: CREDENTIAL_TYPES.TELEGRAM_BOT_TOKEN,
+    authType: 'api_key',
+    description: 'Send messages via Telegram bot',
+    placeholder: '123456789:ABCdefGHI...',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="#0088cc">
+        <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+      </svg>
+    ),
+  },
 ];
 
 interface AccountsSectionProps {
   credentials: BoardCredential[];
   onConnect: (accountId: string) => void;
   onDisconnect: (credentialId: string) => void;
+  onSaveApiKey: (accountId: string, credentialType: string, value: string) => Promise<boolean>;
   connecting: string | null;
 }
 
@@ -42,26 +63,47 @@ export function AccountsSection({
   credentials,
   onConnect,
   onDisconnect,
+  onSaveApiKey,
   connecting,
 }: AccountsSectionProps) {
+  const [editingAccount, setEditingAccount] = useState<string | null>(null);
+  const [apiKeyInput, setApiKeyInput] = useState('');
+  const [saving, setSaving] = useState(false);
+
   const getCredential = (credentialType: string) =>
     credentials.find((c) => c.type === credentialType);
 
   const getConnectionInfo = (cred: BoardCredential) => {
     if (cred.metadata?.email) return cred.metadata.email as string;
     if (cred.metadata?.login) return cred.metadata.login as string;
+    if (cred.metadata?.botUsername) return `@${cred.metadata.botUsername}`;
     return 'Connected';
   };
 
-  const hasAnyAccount = ACCOUNTS.some((account) =>
-    getCredential(account.credentialType)
-  );
+  const handleSaveApiKey = async (account: AccountDefinition) => {
+    if (!apiKeyInput.trim()) return;
+
+    setSaving(true);
+    const success = await onSaveApiKey(account.id, account.credentialType, apiKeyInput.trim());
+    setSaving(false);
+
+    if (success) {
+      setEditingAccount(null);
+      setApiKeyInput('');
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingAccount(null);
+    setApiKeyInput('');
+  };
 
   return (
     <div className="accounts-section">
       {ACCOUNTS.map((account) => {
         const credential = getCredential(account.credentialType);
         const isConnecting = connecting === account.id;
+        const isEditing = editingAccount === account.id;
 
         return (
           <div
@@ -79,33 +121,85 @@ export function AccountsSection({
                 </span>
               </div>
             </div>
-            <div className="account-card-actions">
-              {credential ? (
-                <button
-                  className="account-disconnect-btn"
-                  onClick={() => onDisconnect(credential.id)}
-                  title="Disconnect"
-                >
-                  Disconnect
-                </button>
-              ) : (
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => onConnect(account.id)}
-                  disabled={isConnecting}
-                >
-                  {isConnecting ? 'Connecting...' : 'Connect'}
-                </Button>
-              )}
-            </div>
+
+            {isEditing ? (
+              <div className="account-card-form">
+                <Input
+                  type="password"
+                  placeholder={account.placeholder}
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  autoFocus
+                />
+                <div className="account-card-form-actions">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleCancelEdit}
+                    disabled={saving}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => handleSaveApiKey(account)}
+                    disabled={!apiKeyInput.trim() || saving}
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="account-card-actions">
+                {credential ? (
+                  <>
+                    {account.authType === 'api_key' && (
+                      <button
+                        className="account-replace-btn"
+                        onClick={() => setEditingAccount(account.id)}
+                        title="Replace token"
+                      >
+                        Replace
+                      </button>
+                    )}
+                    <button
+                      className="account-disconnect-btn"
+                      onClick={() => onDisconnect(credential.id)}
+                      title="Disconnect"
+                    >
+                      Disconnect
+                    </button>
+                  </>
+                ) : (
+                  account.authType === 'oauth' ? (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => onConnect(account.id)}
+                      disabled={isConnecting}
+                    >
+                      {isConnecting ? 'Connecting...' : 'Connect'}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => setEditingAccount(account.id)}
+                    >
+                      Add Token
+                    </Button>
+                  )
+                )}
+              </div>
+            )}
           </div>
         );
       })}
 
-      {!hasAnyAccount && (
+      {ACCOUNTS.length === 0 && (
         <p className="accounts-hint">
-          Connect an account to enable its associated MCP servers
+          No accounts available
         </p>
       )}
     </div>
