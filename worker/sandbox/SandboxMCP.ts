@@ -725,21 +725,11 @@ echo "---CLAUDE_EXIT_CODE:$?---" >> /tmp/claude-output.txt
       }
     }
 
-    // Truncate output to prevent SQLite TOOBIG errors
-    // Large API responses (like Treasury yield data) can exceed storage limits
-    const MAX_OUTPUT_LENGTH = 50000;
-    const truncatedStdout = stdout.length > MAX_OUTPUT_LENGTH
-      ? stdout.slice(0, MAX_OUTPUT_LENGTH) + `\n...[truncated ${stdout.length - MAX_OUTPUT_LENGTH} chars]`
-      : stdout;
-    const truncatedStderr = stderr.length > MAX_OUTPUT_LENGTH
-      ? stderr.slice(0, MAX_OUTPUT_LENGTH) + `\n...[truncated ${stderr.length - MAX_OUTPUT_LENGTH} chars]`
-      : stderr;
-
     return {
-      content: [{ type: 'text', text: truncatedStdout.slice(0, 500) || truncatedStderr.slice(0, 500) || `Exit code: ${exitCode}` }],
+      content: [{ type: 'text', text: stdout.slice(0, 500) || stderr.slice(0, 500) || `Exit code: ${exitCode}` }],
       structuredContent: {
-        stdout: truncatedStdout,
-        stderr: truncatedStderr,
+        stdout,
+        stderr,
         exitCode,
       },
     };
