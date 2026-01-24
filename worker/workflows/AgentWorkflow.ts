@@ -20,6 +20,7 @@ import {
   getMCPTools,
   getAlwaysEnabledAccounts,
   getOAuthAccounts,
+  getApiKeyAccounts,
   getWorkflowGuidance,
   type MCPCredentials,
   type MCPEnvBindings,
@@ -296,6 +297,16 @@ export class AgentWorkflow extends WorkflowEntrypoint<WorkflowEnv, AgentWorkflow
           }
 
           credentials[tokenKey] = accessToken;
+        }
+
+        // Load API key credentials (e.g., Telegram bot token)
+        for (const account of getApiKeyAccounts()) {
+          const credData = await stub.getCredentialFull(boardId, account.credentialType);
+          if (credData?.value) {
+            // Store as both {account.id}Token and {account.id}ApiKey for flexibility
+            credentials[`${account.id}Token`] = credData.value;
+            credentials[`${account.id}ApiKey`] = credData.value;
+          }
         }
 
         return JSON.stringify({
@@ -1318,6 +1329,13 @@ Keep outputs minimal - just the content, no preambles or explanations.`;
     if (account.authType === 'oauth') {
       const accessToken = await this.ensureValidToken(account, credentials);
       mcpCredentials.accessToken = accessToken;
+    } else if (account.authType === 'api_key') {
+      // API key accounts (e.g., Telegram) - look up by account id
+      const apiKey = credentials[`${account.id}ApiKey`];
+      if (!apiKey) {
+        throw new Error(`${account.name} API key not configured`);
+      }
+      mcpCredentials.apiKey = apiKey;
     }
 
     if (account.additionalCredentialKeys) {

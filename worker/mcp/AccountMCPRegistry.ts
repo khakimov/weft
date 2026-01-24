@@ -610,6 +610,13 @@ export function getOAuthAccounts(): AccountDefinition[] {
 }
 
 /**
+ * Get all accounts that use API key authentication
+ */
+export function getApiKeyAccounts(): AccountDefinition[] {
+  return ACCOUNT_REGISTRY.filter((a) => a.authType === 'api_key');
+}
+
+/**
  * Get workflow guidance for a list of enabled MCP server names
  * Returns concatenated guidance sections for the agent system prompt
  */
